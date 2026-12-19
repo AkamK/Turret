@@ -1,0 +1,11 @@
+# Python
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Per-computer settings (created by turret.py on first run)
+vision/local_config.json
+
+# Models (downloaded automatically)
+*.tflite
+*.pt
