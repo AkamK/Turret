@@ -9,3 +9,10 @@ vision/local_config.json
 # Models (downloaded automatically)
 *.tflite
 *.pt
+
+# Quartus
+fpga/db/
+fpga/incremental_db/
+fpga/output_files/
+fpga/*.qws
+fpga/*.bak
