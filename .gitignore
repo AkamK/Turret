@@ -1,4 +1,32 @@
-# Python
+# --------- Python ----------
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+vision/local_config.json
+*.tflite
+*.pt
+
+# ---------- Quartus (generated on every compile) ----------
+fpga/db/
+fpga/incremental_db/
+fpga/output_files/
+fpga/simulation/
+fpga/greybox_tmp/
+fpga/*.qws
+fpga/*.qdf
+fpga/**/*.bak
+
+# ---------- ModelSim ----------
+fpga/sim/work/
+fpga/sim/transcript
+fpga/sim/*.wlf
+fpga/sim/*.mpf
+fpga/sim/*.cr.mti
+fpga/sim/modelsim.ini
+
+# ---------- Icarus / waveforms ----------
+fpga/sim/*.vcd
+fpga/sim/tb
 .venv/
 __pycache__/
 .ipynb_checkpoints/
