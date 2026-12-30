@@ -5,8 +5,8 @@ module decoder(
 	input wire rst,
 	input wire rxIRQ,
 	output wire rxIRQClear,
-	output reg signed [10:0] xDirection,
-	output reg signed [10:0] yDirection,
+	output reg signed [10:0] x_Direction,
+	output reg signed [10:0] y_Direction,
 	output reg valid);
 	
 	localparam WAIT_FOR_NEW_LINE = 2'd0, READ_X = 2'd1, READ_Y = 2'd2;
@@ -57,6 +57,8 @@ module decoder(
 		
 		//11 bits, goes form -1023,1024
 		reg signed [10:0] accumulator=11'b0;
+		reg signed [10:0] xDirection=11'b0;
+		
 		reg negFlag;
 		always @ (posedge clk)
 		begin
@@ -64,7 +66,6 @@ module decoder(
 			begin
 				accumulator<=11'b0;
 				xDirection<=11'b0;
-				yDirection<=11'b0;
 				negFlag<=1'b0;
 			end
 			//valid bit
@@ -79,9 +80,7 @@ module decoder(
 						if(state ==READ_X)begin
 							xDirection<=accumulator;
 						end
-						if(state ==READ_Y) begin
-							yDirection<=accumulator;
-						end
+
 					end
 					else if (bits =="-")
 						negFlag<=1'b1;
@@ -99,10 +98,18 @@ module decoder(
 		
 		always @(posedge clk) begin
 			if (rst)
-				valid <= 1'b0;      
-			else begin
-				valid <= (state == READ_Y && rxIRQ && bits == "\n");
-			end	
+			begin
+				valid<=1'b0;
+				x_Direction<= 11'b0;     
+				y_Direction<= 11'b0;
+			end
+			else if (state == READ_Y && rxIRQ && bits == "\n") begin
+				valid<=1'b1;
+				x_Direction<=xDirection;
+				y_Direction<=accumulator;
+			end
+			else
+				valid<=1'b0;
 		end
 		
 		assign rxIRQClear = rxIRQ;

@@ -14,7 +14,7 @@ module decoder_tb;
     wire              valid;
 
     decoder dut (.bits(bits), .clk(clk), .rst(rst), .rxIRQ(rxIRQ), .rxIRQClear(rxIRQClear),
-                 .xDirection(xDirection), .yDirection(yDirection), .valid(valid));
+                 .x_Direction(xDirection), .y_Direction(yDirection), .valid(valid));
 
     always #10 clk = ~clk;   // 50 MHz
 

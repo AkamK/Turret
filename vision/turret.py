@@ -19,10 +19,12 @@ import find_camera
 
 # ---------------- Settings (same on every computer) ----------------
 BAUD_RATE = 115200
-FRAME_WIDTH = 1920
-FRAME_HEIGHT = 1080
+CAMERA_WIDTH = 640      # resolution requested from the camera (it may ignore this)
+CAMERA_HEIGHT = 480
 FPS = 30
+PROCESS_WIDTH = 640     # frames wider than this are shrunk before detection (keeps aspect ratio)
 MIN_CONFIDENCE = 0.6
+PRINT_SENT = False      # True prints every message sent over serial (floods the terminal)
 
 HERE = Path(__file__).parent
 CONFIG_PATH = HERE / "local_config.json"  # per-computer: camera index + COM port
@@ -100,19 +102,38 @@ def main():
     time.sleep(2)  # let the serial link settle
 
     cap = cv2.VideoCapture(config["camera_index"], cv2.CAP_DSHOW)
-    cap.set(cv2.CAP_PROP_FRAME_WIDTH, FRAME_WIDTH)
-    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, FRAME_HEIGHT)
+    # MJPG lets many webcams run at full frame rate on Windows; set it before the resolution
+    cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, CAMERA_WIDTH)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, CAMERA_HEIGHT)
     cap.set(cv2.CAP_PROP_FPS, FPS)
     if not cap.isOpened():
         raise RuntimeError(f"Could not open camera {config['camera_index']}. Try --setup.")
 
     t0 = time.time()
+    first_frame = True
+    fps_count, fps_t, fps_shown = 0, time.time(), 0
     while True:
         ret, frame = cap.read()
         if not ret:
             break
 
+        # Shrink large frames so detection runs faster (less delay in the control loop)
+        cam_h, cam_w = frame.shape[:2]
+        if cam_w > PROCESS_WIDTH:
+            frame = cv2.resize(frame, (PROCESS_WIDTH, cam_h * PROCESS_WIDTH // cam_w))
         h, w = frame.shape[:2]
+        if first_frame:
+            print(f"Camera gives {cam_w}x{cam_h}, processing at {w}x{h}")
+            first_frame = False
+
+        # Frame rate, printed once per second and shown on screen
+        fps_count += 1
+        if time.time() - fps_t >= 1:
+            fps_shown = fps_count
+            print(f"FPS: {fps_shown}")
+            fps_count, fps_t = 0, time.time()
+
         cx0, cy0 = w // 2, h // 2
         cv2.line(frame, (cx0, 0), (cx0, h), (255, 255, 255), 2)
         cv2.line(frame, (0, cy0), (w, cy0), (255, 255, 255), 2)
@@ -127,12 +148,14 @@ def main():
             try:
                 ser.reset_output_buffer()
                 ser.write(f"{err_x},{err_y}\n".encode())
-                print(f"Sent: {err_x}, {err_y}")
+                if PRINT_SENT:
+                    print(f"Sent: {err_x}, {err_y}")
             except Exception as e:
                 print(f"Serial error: {e}")
 
             draw(frame, box, (cx, cy), err_x, err_y)
 
+        cv2.putText(frame, f"FPS: {fps_shown}", (10, h - 15), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
         cv2.imshow("Turret (q to quit)", frame)
         if cv2.waitKey(1) & 0xFF == ord("q"):
             break
