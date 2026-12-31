@@ -6,7 +6,7 @@ module driver #(
 	(input wire clk, input wire rst, input wire signed [21:0] increment,
 	 output wire [3:0] GPIO);
 	
-	localparam maxMagnitude = ((64'd1 << 32)/clk_hz)*max_step_rate;
+	localparam integer maxMagnitude = ((64'd1 << 32)/clk_hz)*max_step_rate;
 	
 	wire signedbit;
 	wire signed [21:0] magnitude;
@@ -33,7 +33,7 @@ module driver #(
 	begin
 		if (rst)
 			steps<=0;
-			else if(accumulator<0)//overflow occured take a step
+		else if(accumulator<0)//overflow occured take a step
 		begin
 			if(direction ==1) // x direction
 					steps<= (signedbit) ? steps+1 : steps-1 ;
